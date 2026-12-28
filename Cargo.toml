@@ -29,6 +29,7 @@ readme = "README.md"
 categories = ["command-line-interface"]
 keywords = ["cli", "arguments", "discovery", "output"]
 name = "bd-cli"
+repository = "https://github.com/vesper-dynamics/bd-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
