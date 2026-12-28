@@ -1,6 +1,10 @@
 # bd-cli
 
+<img align="right" src="assets/repo-mark.svg" alt="bd-cli repository mark: command grammar with validated branches" width="96" height="96">
+
 Parse operation arguments and generate help and JSON discovery.
+
+[Build & run](#try-it) · [Checks](scripts/check) · [Development checkpoint](HANDOFF.md) · [Baby Dragon](https://github.com/vesper-dynamics/baby-dragon)
 
 Program supplies names, operations and single-value options to a private Clap adapter. parse takes argv including the executable. Display is ready for stdout. Run requires domain validation. Usage belongs on stderr with exit code 2. Output treats a closed pipe as normal.
 
