@@ -1,13 +1,19 @@
-# bd-cli checkpoint · 2026-12-17
+# bd-cli · handoff
 
-Add checked option conversion, joint dimension budgets and literal word quoting for Bash, Zsh and Fish.
+Updated 2026-12-31.
 
-Start at [records.rs](src/records.rs) and [discovery.rs](src/discovery.rs) for a batch operation. See [typed.rs](examples/typed.rs) for a custom grammar. bdprocess uses a catalog. bdshowcase uses an ordinary program with policies.
+## True now
 
-**Development branch.** Parse operation arguments and generate help and JSON discovery.
+- Parses operations and options, and generates help, JSON discovery and
+  completion for Bash, Zsh and Fish.
+- bd-process uses a catalog, bd-showcase an ordinary program with policies;
+  [examples/typed.rs](examples/typed.rs) shows a custom grammar.
 
-Read [src/lib.rs](src/lib.rs) and [tests/grammar.rs](tests/grammar.rs) for the current contract. Use `./scripts/check` for formatting, type checks, Clippy, tests, Rustdoc and the example. The ecosystem checkpoint tracks the separate archive consumer test.
+## Broken or untested
 
-Read [policy.rs](src/policy.rs) for verb-specific constraints and completion. Run `cargo test --locked --test grammar` and check bdprocess help and discovery together.
+- Completion insertion and quoting are untested in real interactive shells.
 
-**Next investigation.** Exercise completion insertion and quoting across interactive shells. Keep custom grammar extensions and automatic discovery in sync before stabilizing the schema.
+## Next
+
+- Exercise that insertion, and keep custom grammars and discovery in sync before
+  stabilizing the schema.
