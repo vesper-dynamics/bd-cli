@@ -1,6 +1,6 @@
 # Change history
 
-## 0.5.0-dev · 2026-12-17 · unreleased
+## 0.5.0 · 2026-12-17 · unreleased
 
 Add checked option conversion, joint dimension budgets and literal word quoting for Bash, Zsh and Fish.
 
