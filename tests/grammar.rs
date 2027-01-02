@@ -147,9 +147,9 @@ fn completion_words_roundtrip_as_one_literal() {
         ("zsh", &["-f"][..], Shell::Bourne),
         ("fish", &["--no-config"][..], Shell::Fish),
     ] {
-        assert!(dialect.word("bad\nvalue").is_err());
+        assert!(dialect.quote("bad\nvalue").is_err());
         for word in ["", "two words", "don't", "trailing\\", "猫 '$HOME' * ; #"] {
-            let script = format!("printf '<%s>' {}", dialect.word(word).unwrap());
+            let script = format!("printf '<%s>' {}", dialect.quote(word).unwrap());
             let out = std::process::Command::new(name)
                 .args(flags)
                 .arg("-c")

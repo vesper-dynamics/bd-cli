@@ -38,10 +38,10 @@ A `Catalog` combines a contract, literal examples and a `Records` schema. Call `
 
 ## Extend the grammar
 
-`Contract::builder` exposes the underlying command. Use `bd_cli::clap` for typed positionals, groups, repeats, environment bindings or nested subcommands. `defaults` accepts a host-supplied JSON object of scalar option defaults. Explicit arguments override environment bindings and defaults. See [typed.rs](examples/typed.rs). Custom extensions need their own dispatch and discovery metadata. The standard parser only describes declared operations. Pass a redacted message to `diagnostic` for a machine-readable stderr payload.
+`Contract::builder` exposes the underlying command. Use `bd_cli::clap` for typed positionals, groups, repeats, environment bindings or nested subcommands. `with_defaults` accepts a host-supplied JSON object of scalar option defaults. Explicit arguments override environment bindings and defaults. See [typed.rs](examples/typed.rs). Custom extensions need their own dispatch and discovery metadata. The standard parser only describes declared operations. Pass a redacted message to `diagnostic` for a machine-readable stderr payload.
 
 ## Options in interactive programs
 
 Use `Request::value::<u16>("interval")` to convert a validated option or default. A type error names the flag without echoing the input. `Request::dimensions("width", "height", budget)` checks the product and rejects zero or overflow. Apply a separate per-axis range in the verb policy.
 
-`Contract::complete` and `Catalog::complete` supply literal candidates. To replace a whole, unquoted word, use `Shell::Bourne.word(value)` for Bash and ordinary Zsh or `Shell::Fish.word(value)` for Fish. Leave quoting to the shell when the completion API expects raw candidates. Existing quoting contexts need a host parser. The [grammar tests](tests/grammar.rs) check literal arguments with installed shells using synthetic data.
+`Contract::complete` and `Catalog::complete` supply literal candidates. To replace a whole, unquoted word, use `Shell::Bourne.quote(value)` for Bash and ordinary Zsh or `Shell::Fish.quote(value)` for Fish. Leave quoting to the shell when the completion API expects raw candidates. Existing quoting contexts need a host parser. The [grammar tests](tests/grammar.rs) check literal arguments with installed shells using synthetic data.

@@ -1,5 +1,18 @@
 # Change history
 
+## 0.6.0 · Unreleased
+
+Typed column kinds, one format list and errors that describe themselves. There are no compatibility aliases. Command-line behavior and JSON output are unchanged.
+
+| 0.5.0 | 0.6.0 |
+| --- | --- |
+| `Column { kind: "string", … }` | `Column { kind: ColumnKind::String, … }` |
+| `Format::ALL: &[&str]` | `Format::ALL: &[Format]`, with `Format::name` |
+| `defaults(command, config)` | `with_defaults(command, config)` |
+| `Shell::word(literal)` | `Shell::quote(literal)` |
+
+`Usage` implements `Display` and `std::error::Error`.
+
 ## 0.5.0 · 2026-12-17 · unreleased
 
 Add checked option conversion, joint dimension budgets and literal word quoting for Bash, Zsh and Fish.

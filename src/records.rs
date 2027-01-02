@@ -4,12 +4,46 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use unicode_width::UnicodeWidthStr;
 
+/// Scalar JSON type of a column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ColumnKind {
+    /// Whole number.
+    Integer,
+    /// Any JSON number.
+    Number,
+    /// Text.
+    String,
+    /// True or false.
+    Boolean,
+}
+
+impl ColumnKind {
+    /// Stable name in the row schema.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Integer => "integer",
+            Self::Number => "number",
+            Self::String => "string",
+            Self::Boolean => "boolean",
+        }
+    }
+
+    fn accepts(self, value: &Value) -> bool {
+        match self {
+            Self::Integer => value.is_u64() || value.is_i64(),
+            Self::Number => value.is_number(),
+            Self::String => value.is_string(),
+            Self::Boolean => value.is_boolean(),
+        }
+    }
+}
+
 /// A column in the public output contract.
 pub struct Column {
     /// Stable key.
     pub key: &'static str,
     /// Scalar JSON type.
-    pub kind: &'static str,
+    pub kind: ColumnKind,
     /// Whether null is legal.
     pub nullable: bool,
     /// Mark columns for host review before sharing.
@@ -37,7 +71,6 @@ impl Records {
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b == b'_')
                 || !keys.insert(c.key)
-                || !matches!(c.kind, "integer" | "number" | "string" | "boolean")
             {
                 return Err(Usage("invalid or duplicate column".into()));
             }
@@ -55,7 +88,7 @@ impl Records {
             .iter()
             .map(|c| {
                 json!({
-                    "name": c.key, "type": c.kind, "nullable": c.nullable,
+                    "name": c.key, "type": c.kind.name(), "nullable": c.nullable,
                     "sensitive": c.sensitive, "description": c.description,
                 })
             })
@@ -73,13 +106,7 @@ impl Records {
                 let Some(v) = row.get(c.key) else {
                     return Err(Usage(format!("missing {}", c.key)));
                 };
-                let valid = match c.kind {
-                    "integer" => v.is_u64() || v.is_i64(),
-                    "number" => v.is_number(),
-                    "string" => v.is_string(),
-                    _ => v.is_boolean(),
-                };
-                if !(valid || c.nullable && v.is_null()) {
+                if !(c.kind.accepts(v) || c.nullable && v.is_null()) {
                     return Err(Usage(format!("invalid {}", c.key)));
                 }
                 object.insert(c.key.into(), v.clone());

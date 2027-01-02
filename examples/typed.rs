@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .env("DEMO_LIMIT")
                 .value_parser(value_parser!(u16).range(1..=500)),
         );
-    let show = bd_cli::defaults(show, &json!({"limit": 50})).map_err(|e| e.0)?;
+    let show = bd_cli::with_defaults(show, &json!({"limit": 50}))?;
     let app = Command::new("demo").subcommand(Command::new("records").subcommand(show));
     let args = app.try_get_matches_from([
         "demo", "records", "show", "-i", "7", "--tag", "red", "--tag", "blue", "--limit", "3",

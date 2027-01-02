@@ -1,8 +1,8 @@
 //! Validate data boundaries and layered typed configuration.
 use bd_cli::{
-    Column, Format, Records,
+    Column, ColumnKind, Format, Records,
     clap::{Arg, ArgAction, Command, value_parser},
-    defaults,
+    with_defaults,
 };
 use serde_json::json;
 
@@ -11,7 +11,7 @@ fn formats_project_only_requested_fields() {
     let records = Records {
         columns: &[Column {
             key: "name",
-            kind: "string",
+            kind: ColumnKind::String,
             description: "title",
             sensitive: false,
             nullable: false,
@@ -40,7 +40,7 @@ fn typed_defaults_and_required_repeated_paths() {
     let app = Command::new("sample")
         .arg(Arg::new("count").short('n').value_parser(value_parser!(u8)))
         .arg(Arg::new("path").action(ArgAction::Append).required(true));
-    let cmd = defaults(app, &json!({"count":3})).unwrap();
+    let cmd = with_defaults(app, &json!({"count":3})).unwrap();
     let args = cmd
         .clone()
         .try_get_matches_from(["sample", "a", "b"])
@@ -87,7 +87,7 @@ fn catalog_matches_formats_and_interactive_policy() {
         records: &Records {
             columns: &[Column {
                 key: "name",
-                kind: "string",
+                kind: ColumnKind::String,
                 nullable: false,
                 sensitive: false,
                 description: "display name",

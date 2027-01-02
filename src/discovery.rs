@@ -1,5 +1,5 @@
 //! Static discovery. No resource access, command execution or environment scan.
-use super::{Action, Contract, Format, Records, Usage};
+use super::{Action, Contract, Format, Records, Usage, format_names};
 use serde_json::{Value, json};
 use std::{ffi::OsString, fmt::Write};
 
@@ -17,11 +17,11 @@ impl Catalog<'_> {
     /// Declare all record formats and sensitivity annotations.
     pub fn describe(&self) -> Value {
         let mut doc = self.contract.describe();
-        doc["formats"] = json!(Format::ALL);
+        doc["formats"] = json!(format_names(Format::ALL));
         for i in 0..self.contract.program.operations.len() {
             let op = &mut doc["operations"][i];
             if op["interactive"] != true {
-                op["formats"] = json!(Format::ALL);
+                op["formats"] = json!(format_names(Format::ALL));
             }
         }
         doc["rows_schema"] = self.records.schema();
@@ -48,10 +48,10 @@ impl Catalog<'_> {
             {
                 return Vec::new();
             }
-            return Format::ALL
-                .iter()
+            return format_names(Format::ALL)
+                .into_iter()
                 .filter(|s| s.starts_with(prefix))
-                .map(|s| s.to_string())
+                .map(str::to_owned)
                 .collect();
         }
         if verb.is_none() && option == Some("completions") {
@@ -154,7 +154,7 @@ impl Catalog<'_> {
         out.push_str(
             ".SH OUTPUT\n\\&Use \\-\\-format for batch commands. Supported formats include\n",
         );
-        out.push_str(&Format::ALL.join(", "));
+        out.push_str(&format_names(Format::ALL).join(", "));
         out.push_str(concat!(
             "\n.SH DISCOVERY\n\\&Use \\-\\-describe to list command policies ",
             "or \\-\\-schema for row fields.\n"
@@ -202,7 +202,7 @@ impl Catalog<'_> {
 }
 
 /// Set host-supplied JSON defaults. Explicit argv and Clap env arguments win.
-pub fn defaults(mut cmd: clap::Command, config: &Value) -> Result<clap::Command, Usage> {
+pub fn with_defaults(mut cmd: clap::Command, config: &Value) -> Result<clap::Command, Usage> {
     for (key, value) in config
         .as_object()
         .ok_or_else(|| Usage("expected configuration object".into()))?

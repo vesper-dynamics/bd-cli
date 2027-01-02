@@ -7,8 +7,8 @@ mod policy;
 mod records;
 /// Full builder for applications requiring nested, typed argument grammars.
 pub use clap;
-pub use discovery::{Catalog, defaults, diagnostic};
-pub use records::{Column, Records};
+pub use discovery::{Catalog, diagnostic, with_defaults};
+pub use records::{Column, ColumnKind, Records};
 
 use clap::{Arg, ArgAction, Command, builder::PossibleValuesParser};
 pub use policy::{Contract, Policy, Range, Switch};
@@ -39,9 +39,35 @@ pub enum Format {
 }
 
 impl Format {
-    /// Stable CLI names.
-    pub const ALL: &'static [&'static str] =
-        &["plain", "json", "jsonl", "table", "csv", "tsv", "raw"];
+    /// Every format, in the order used by help and discovery.
+    pub const ALL: &'static [Self] = &[
+        Self::Plain,
+        Self::Json,
+        Self::JsonLines,
+        Self::Table,
+        Self::Csv,
+        Self::Tsv,
+        Self::Raw,
+    ];
+    /// Formats of a program that declares no record shape.
+    const BASIC: &'static [Self] = &[Self::Plain, Self::Json];
+
+    /// Stable CLI name.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Plain => "plain",
+            Self::Json => "json",
+            Self::JsonLines => "jsonl",
+            Self::Table => "table",
+            Self::Csv => "csv",
+            Self::Tsv => "tsv",
+            Self::Raw => "raw",
+        }
+    }
+}
+
+fn format_names(formats: &[Format]) -> Vec<&'static str> {
+    formats.iter().map(|format| format.name()).collect()
 }
 
 /// A named, single-value option. An empty choices slice allows free text.
@@ -106,6 +132,14 @@ pub enum Action {
 #[derive(Debug)]
 pub struct Usage(pub String);
 
+impl std::fmt::Display for Usage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Usage {}
+
 impl Program {
     /// Add operation-specific presentation, switch and numeric validation.
     /// The original program stays usable without extra rules.
@@ -136,17 +170,17 @@ impl Program {
             })
             .collect();
         json!({"schema": "bd.cli.v1", "name": self.name, "version": self.version,
-               "about": self.about, "formats": ["plain", "json"], "operations": operations})
+               "about": self.about, "formats": format_names(Format::BASIC), "operations": operations})
     }
 
-    fn format_arg(names: &'static [&'static str]) -> Arg {
+    fn format_arg(formats: &[Format]) -> Arg {
         Arg::new("format")
             .long("format")
             .help("Select the output format")
-            .value_parser(PossibleValuesParser::new(names.iter().copied()))
+            .value_parser(PossibleValuesParser::new(format_names(formats)))
     }
 
-    fn command(&self, policies: &[Policy], names: &'static [&'static str]) -> Command {
+    fn command(&self, policies: &[Policy], formats: &[Format]) -> Command {
         let mut root = Command::new(self.name)
             .about(self.about)
             .version(self.version)
@@ -157,12 +191,12 @@ impl Program {
                     .help("Print the command contract as JSON without running an operation")
                     .action(ArgAction::SetTrue),
             )
-            .arg(Self::format_arg(names));
+            .arg(Self::format_arg(formats));
         for op in self.operations {
             let mut sub = Command::new(op.name).about(op.about);
             let policy = policies.iter().find(|policy| policy.operation == op.name);
             if !policy.is_some_and(|p| p.interactive) {
-                sub = sub.arg(Self::format_arg(names));
+                sub = sub.arg(Self::format_arg(formats));
             }
             if let Some(policy) = policy {
                 for flag in policy.switches {
@@ -218,7 +252,7 @@ impl Contract<'_> {
     /// Extend with typed arguments, positionals, groups or nested subcommands.
     pub fn builder(&self) -> Result<Command, Usage> {
         self.validate()?;
-        Ok(self.program.command(self.policies, &["plain", "json"]))
+        Ok(self.program.command(self.policies, Format::BASIC))
     }
 
     fn parse_with(
@@ -290,15 +324,11 @@ impl Contract<'_> {
         if global.is_some() && local.is_some() {
             return Err(Usage("use --format once".into()));
         }
-        let format = match global.or(local).map(String::as_str) {
-            Some("json") => Format::Json,
-            Some("jsonl") => Format::JsonLines,
-            Some("table") => Format::Table,
-            Some("csv") => Format::Csv,
-            Some("tsv") => Format::Tsv,
-            Some("raw") => Format::Raw,
-            _ => Format::Plain,
-        };
+        let format = global
+            .or(local)
+            .and_then(|name| Format::ALL.iter().find(|format| format.name() == name))
+            .copied()
+            .unwrap_or(Format::Plain);
         Ok(Action::Run(Request {
             operation: verb.into(),
             format,
@@ -356,7 +386,7 @@ pub enum Shell {
 impl Shell {
     /// Quote a literal completion. This returns a replacement word for review,
     /// never a program. Reject control characters and directional overrides.
-    pub fn word(self, literal: &str) -> Result<String, Usage> {
+    pub fn quote(self, literal: &str) -> Result<String, Usage> {
         if literal
             .chars()
             .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))

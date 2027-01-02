@@ -1,6 +1,6 @@
 //! Optional command policies. The host chooses when to acquire a terminal.
 //! Discovery, completion and usage validation never touch domain resources.
-use super::{Program, Usage};
+use super::{Format, Program, Usage, format_names};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -123,7 +123,7 @@ impl Contract<'_> {
                 row["formats"] = if p.interactive {
                     json!([])
                 } else {
-                    json!(["plain", "json"])
+                    json!(format_names(Format::BASIC))
                 };
                 row["switches"] = Value::Array(
                     p.switches
@@ -152,7 +152,7 @@ impl Contract<'_> {
             let policy = self.policies.iter().find(|p| p.operation == name);
             if let Some(key) = option {
                 if key == "format" && !policy.is_some_and(|p| p.interactive) {
-                    choices.extend(["plain".into(), "json".into()]);
+                    choices.extend(format_names(Format::BASIC).into_iter().map(str::to_owned));
                 } else if let Some(spec) = op.options.iter().find(|s| s.name == key) {
                     choices.extend(spec.choices.iter().map(|s| s.to_string()));
                 }
